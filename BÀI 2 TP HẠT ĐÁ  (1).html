@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phần Mềm Thí Nghiệm Vật Liệu Ảo: Cốt Liệu Đá - LHU</title>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #1a56db;
+            --secondary-color: #2c3e50;
+            --accent-color: #f59e0b;
+            --bg-light: #f9fafb;
+            --border-color: #d1d5db;
+            --text-dark: #1f2937;
+            --text-muted: #6b7280;
+            --success-color: #10b981;
+            --danger-color: #e74c3c;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, sans-serif; margin: 0; padding: 0; }
+        body { background-color: #e5e7eb; color: var(--text-dark); padding: 20px; line-height: 1.5; }
+
+        .container {
+            max-width: 1150px; margin: 0 auto; background: #ffffff; border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column;
+        }
+
+        /* Header */
+        .header-container { padding: 20px 30px; border-bottom: 3px solid var(--primary-color); background: #fff; display: flex; align-items: center; justify-content: center; position: relative;}
+        .logo-box { position: absolute; left: 30px; top: 50%; transform: translateY(-50%); }
+        .logo-box img { height: 65px; object-fit: contain; }
+        .header-text { text-align: center; }
+        .header-text h3 { color: var(--primary-color); font-size: 14px; text-transform: uppercase; margin-bottom: 5px; }
+        .header-text h1 { color: var(--secondary-color); font-size: 26px; text-transform: uppercase; margin-bottom: 5px; }
+        .header-text p { color: var(--text-muted); font-style: italic; font-size: 13px; }
+
+        .stepper { display: flex; background-color: #f3f4f6; border-bottom: 1px solid var(--border-color); flex-wrap: wrap;}
+        .step { flex: 1; padding: 12px 5px; text-align: center; font-size: 12px; font-weight: bold; color: var(--text-muted); text-transform: uppercase; border-right: 1px solid var(--border-color); cursor: pointer; transition: 0.3s; }
+        .step.active { background-color: var(--secondary-color); color: #ffffff; }
+        .step.completed { color: var(--success-color); }
+
+        .main-content { padding: 30px; min-height: 500px; }
+        .step-title { color: var(--secondary-color); font-size: 20px; margin-bottom: 20px; border-bottom: 1px dashed var(--border-color); padding-bottom: 10px; }
+        
+        .layout-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 30px; }
+        .layout-grid-wide { display: grid; grid-template-columns: 1fr 2.2fr; gap: 30px; }
+        
+        /* Bảng nhập liệu Kết quả */
+        .table-input { width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px; }
+        .table-input th, .table-input td { border: 1px solid var(--border-color); padding: 8px; text-align: center; vertical-align: middle; transition: 0.3s; }
+        .table-input th { background-color: var(--secondary-color); color: #fff; font-weight: bold; }
+        .table-input th i { font-weight: normal; font-size: 12px; }
+        .table-input input { width: 100%; padding: 6px; border: 1px solid var(--primary-color); border-radius: 4px; text-align: center; background-color: #eff6ff; font-weight: bold; color: var(--primary-color); }
+
+        /* Buttons */
+        .btn { padding: 10px 20px; font-size: 14px; font-weight: bold; border-radius: 4px; cursor: pointer; border: none; text-transform: uppercase; transition: 0.2s; display: inline-flex; align-items: center; justify-content: center; gap: 8px;}
+        .btn-primary { background-color: var(--primary-color); color: white; }
+        .btn-primary:hover { background-color: #1e429f; }
+        .btn-success { background-color: var(--success-color); color: white; }
+        .btn-warning { background-color: #f59e0b; color: white; }
+        .btn-warning:hover { background-color: #d97706; }
+        .btn:disabled { background-color: #9ca3af; cursor: not-allowed; }
+
+        /* Form Controls */
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 13px; }
+        .form-group input[type="text"], .form-group input[type="date"] { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+        .flex-row { display: flex; gap: 15px; }
+        .flex-row .form-group { flex: 1; }
+        
+        .quiz-group { background: #f9fafb; padding: 15px; border: 1px solid #e5e7eb; border-radius: 6px; margin-bottom: 15px; }
+        .quiz-group p { font-weight: bold; margin-bottom: 10px; color: #1f2937; }
+        .quiz-option { display: block; margin-bottom: 8px; cursor: pointer; font-size: 14px;}
+        .quiz-option input { margin-right: 8px; }
+
+        /* MÔ PHỎNG */
+        .sim-box { background: #fff; border: 2px dashed #9ca3af; border-radius: 8px; padding: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 350px; }
+        
+        .sieve-wrapper { position: relative; width: 220px; height: 260px; margin-bottom: 20px; }
+        .sieve-rim { position: absolute; top: 40px; width: 220px; height: 50px; background: linear-gradient(0deg, #8e9eab, #e0e5ec, #8e9eab); border: 2px solid #5a6268; border-radius: 5px; z-index: 5; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .sieve-mesh { position: absolute; top: 85px; left: 10px; width: 200px; height: 10px; z-index: 4; background: repeating-linear-gradient(90deg, transparent, transparent 15px, #333 15px, #333 18px), repeating-linear-gradient(0deg, transparent, transparent 15px, #333 15px, #333 18px); background-color: rgba(200,200,200,0.5); border-bottom: 3px solid #666; }
+        
+        .stone-texture { background-color: #7f8c8d; background-image: radial-gradient(#95a5a6 4px, transparent 4px), radial-gradient(#bdc3c7 3px, transparent 3px); background-size: 15px 15px; background-position: 0 0, 7px 7px; }
+        .stone-top { position: absolute; top: 5px; left: 20px; width: 180px; height: 80px; border-radius: 20% 20% 5% 5%; z-index: 6; transition: 1.5s ease-in-out; }
+        
+        .pebbles { position: absolute; width: 100%; height: 100%; z-index: 7; }
+        .pebble { position: absolute; background: #2c3e50; border-radius: 30%; box-shadow: inset -2px -2px 5px rgba(0,0,0,0.6); }
+        .p1 { width: 35px; height: 28px; top: 20px; left: 40px; } .p2 { width: 45px; height: 35px; top: 35px; left: 80px; background: #34495e; } .p3 { width: 30px; height: 25px; top: 15px; left: 130px; } .p4 { width: 40px; height: 30px; top: 45px; left: 140px; background: #1a252f; }
+        
+        .stone-falling { position: absolute; top: 95px; left: 30px; width: 160px; height: 0px; z-index: 3; background-color: transparent; background-image: radial-gradient(#95a5a6 5px, transparent 5px), radial-gradient(#bdc3c7 4px, transparent 4px); background-size: 20px 30px; background-position: 0 0, 10px 15px; opacity: 0; transition: opacity 0.2s; }
+        @keyframes fall { from { background-position: 0 0, 10px 15px; } to { background-position: 0 90px, 10px 105px; } }
+        
+        .pan-rim { position: absolute; bottom: 0; width: 220px; height: 60px; background: linear-gradient(0deg, #718093, #a2b1c6); border: 2px solid #4a5568; border-radius: 5px 5px 20px 20px; z-index: 2; box-shadow: 0 5px 10px rgba(0,0,0,0.3); }
+        .stone-bottom { position: absolute; bottom: 10px; left: 20px; width: 180px; height: 0px; border-radius: 10px 10px 20px 20px; z-index: 1; transition: 1.5s ease-in-out; }
+
+        .scale-device { width: 260px; background: #e2e8f0; border: 4px solid #cbd5e1; border-radius: 10px; padding: 20px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.2); margin-top: 10px; display: flex; flex-direction: column; align-items: center; }
+        .scale-plate { width: 180px; height: 12px; background: #64748b; border-radius: 6px 6px 0 0; margin-bottom: 15px; transition: 0.1s; position: relative; }
+        .scale-plate.pressed { transform: translateY(3px); }
+        .scale-screen { width: 100%; background: #0f172a; color: #22c55e; font-family: 'Courier New', Courier, monospace; font-size: 34px; text-align: right; padding: 10px 15px; border-radius: 6px; box-shadow: inset 0 2px 5px rgba(0,0,0,0.8); letter-spacing: 2px; }
+        .scale-bowl { width: 160px; height: 45px; background: #94a3b8; border-radius: 0 0 70px 70px; position: absolute; bottom: 12px; left: 10px; overflow: hidden; border: 2px solid #64748b; display: none; }
+        .scale-stone-fill { background: #7f8c8d; width: 100%; position: absolute; bottom: 0; height: 0%; transition: height 1.5s ease; }
+        .sieve-on-scale { position: relative; width: 160px; height: 40px; background: linear-gradient(0deg, #8e9eab, #e0e5ec); border: 2px solid #5a6268; border-radius: 5px; margin-bottom: -5px; z-index: 10; display: none; text-align: center; line-height: 36px; font-weight: bold; color: #2c3e50; font-size: 14px; box-shadow: 0 5px 15px rgba(0,0,0,0.4); }
+
+        .sieve-stack { width: 160px; display: flex; flex-direction: column; gap: 2px; margin: 0 auto; z-index: 2; position: relative; }
+        .sieve-level { height: 40px; background: linear-gradient(90deg, #94a3b8, #e2e8f0, #94a3b8); border: 2px solid #475569; border-radius: 3px; color: #1e2937; font-size: 12px; font-weight: bold; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .sieve-level.pan { background: #64748b; height: 50px; border-radius: 0 0 15px 15px; color: #fff; }
+        .shaker-base { width: 220px; height: 45px; background: #334155; border-radius: 8px; margin: 0 auto; z-index: 1; position: relative; box-shadow: 0 5px 10px rgba(0,0,0,0.5); }
+        .shaker-bars { position: absolute; height: 230px; width: 8px; background: silver; top: -220px; border: 1px solid #555; }
+        .bar-left { left: 15px; } .bar-right { right: 15px; }
+        .shaker-top { position: absolute; width: 220px; height: 20px; background: #e74c3c; top: -240px; left: 0; border-radius: 5px; border: 2px solid #c0392b; z-index: 3;}
+        
+        #shaker-system { margin-top: 250px; }
+        @keyframes shake { 0% { transform: translate(3px, 2px) rotate(0deg); } 20% { transform: translate(-4px, 0px) rotate(1deg); } 40% { transform: translate(2px, -2px) rotate(2deg); } 60% { transform: translate(-4px, 2px) rotate(0deg); } 80% { transform: translate(-2px, -2px) rotate(1deg); } 100% { transform: translate(2px, -3px) rotate(-1deg); } }
+        .shaking { animation: shake 0.1s infinite; }
+
+        .alert { padding: 15px; border-radius: 4px; margin-bottom: 15px; font-weight: 500; font-size: 14px; }
+        .alert-info { background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; }
+        .alert-success { background: #d1fae5; border: 1px solid #34d399; color: #065f46; }
+        .alert-warning { background: #fffbeb; border: 1px solid #fcd34d; color: #b45309; }
+
+        .dmax-box { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 15px; border-radius: 6px; margin-top: 15px; display: none;}
+        .dmax-box h4 { margin-bottom: 10px; color: #166534; font-size: 14px;}
+        .dmax-box ul { margin-left: 20px; font-size: 13px; color: #15803d; }
+        .dmax-box ul li { margin-bottom: 5px;}
+
+        /* VÙNG IN BÁO CÁO TRÊN MÀN HÌNH */
+        .printable-report { 
+            display: block; background: white; padding: 40px; border: 1px solid #ccc; 
+            border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); color: #000;
+        }
+
+        .report-header { text-align: center; margin-bottom: 20px; line-height: 1.3; position: relative;}
+        .report-header h2 { font-size: 14pt; margin: 0; font-weight: normal; text-transform: uppercase; }
+        .report-header h3 { font-size: 14pt; margin: 0; font-weight: bold; text-transform: uppercase; border-bottom: 1px solid #000; display: inline-block; padding-bottom: 5px; }
+        .report-title { font-size: 18pt; font-weight: bold; text-align: center; margin: 20px 0 10px 0; }
+        
+        .meta-info { margin-bottom: 20px; font-size: 12pt; display: flex; justify-content: space-between; border-bottom: 1px solid #ccc; padding-bottom: 10px; }
+        .meta-info div { flex: 1; }
+        .meta-info p { margin: 5px 0; }
+        
+        .print-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 12pt; }
+        .print-table th, .print-table td { border: 1px solid #000; padding: 6px; text-align: center; }
+        .print-table th { background-color: #e0e0e0 !important; -webkit-print-color-adjust: exact; }
+
+        .print-chart { width: 100%; text-align: center; margin-bottom: 30px; }
+        .print-chart canvas { max-width: 90%; height: auto; }
+        
+        .signature { display: flex; justify-content: space-around; margin-top: 40px; text-align: center; }
+        .signature div { width: 40%; }
+
+        .score-box { border: 2px dashed #e74c3c; padding: 15px; text-align: center; margin-top: 30px; border-radius: 8px; font-size: 14pt; }
+        .score-box strong { font-size: 18pt; color: #c0392b; }
+
+        @media print {
+            body { background: #fff; padding: 0; font-family: 'Times New Roman', Times, serif; }
+            .header-container, .stepper, .step-title, .no-print, .alert { display: none !important; }
+            .container { box-shadow: none; max-width: 100%; width: 100%; margin: 0; padding: 0; border: none; }
+            .main-content { padding: 0; }
+            #step-7 { display: block !important; }
+            .printable-report { border: none; box-shadow: none; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="main-app">
+    <!-- Header có LOGO -->
+    <div class="header-container">
+        <div class="logo-box">
+            <img src="Logo_LHU_Vi.png" alt="Logo LHU" onerror="this.src='https://upload.wikimedia.org/wikipedia/vi/thumb/9/90/Logo_Truong_Dai_hoc_Lac_Hong.png/200px-Logo_Truong_Dai_hoc_Lac_Hong.png'">
+        </div>
+        <div class="header-text">
+            <h3>Đại học Lạc Hồng - Khoa Kỹ thuật Công trình</h3>
+            <h1>Phần mềm thí nghiệm vật liệu ảo: Cốt liệu đá (Đá 1x2)</h1>
+            <p>Hệ thống thực hành đánh giá cốt liệu tự động theo TCVN 7572-2:2006 và TCVN 7570:2006</p>
+        </div>
+    </div>
+
+    <div class="stepper" id="stepper-nav">
+        <div class="step active" onclick="app.clickNav(1)">1. Khởi tạo</div>
+        <div class="step" onclick="app.clickNav(2)">2. Cân mẫu TN</div>
+        <div class="step" onclick="app.clickNav(3)">3. Lắc rây</div>
+        <div class="step" onclick="app.clickNav(4)">4. Cân lượng sót</div>
+        <div class="step" onclick="app.clickNav(5)">5. Tính toán</div>
+        <div class="step" onclick="app.clickNav(6)">6. Trắc nghiệm</div>
+        <div class="step" id="nav-step-7" onclick="app.clickNav(7)">7. Báo cáo TCVN</div>
+    </div>
+
+    <div class="main-content">
+        <!-- BƯỚC 1 -->
+        <div id="step-1" class="step-panel" style="display: block;">
+            <h2 class="step-title">Bước 1: Khởi tạo thông tin hồ sơ và Trình tự Thí nghiệm</h2>
+            <div class="layout-grid">
+                <div style="background: #fff; padding: 20px; border: 1px solid var(--border-color); border-radius: 8px;">
+                    <div class="alert alert-warning" style="margin-top: 0; padding: 10px;">⚠️ Cần nhập đầy đủ thông tin để kích hoạt nút Tiếp theo.</div>
+                    <div class="form-group">
+                        <label>Người thực hiện thí nghiệm <span style="color:red">*</span>:</label>
+                        <input type="text" id="operator" placeholder="VD: Sinh viên KTCT..." oninput="app.checkStep1()">
+                    </div>
+                    <div class="form-group">
+                        <label>Mã mẫu / Số hiệu TN <span style="color:red">*</span>:</label>
+                        <input type="text" id="sample-code" placeholder="VD: D1x2-M01" oninput="app.checkStep1()">
+                    </div>
+                    <div class="flex-row">
+                        <div class="form-group">
+                            <label>Ngày lấy mẫu:</label>
+                            <input type="date" id="sample-date">
+                        </div>
+                        <div class="form-group">
+                            <label>Ngày thí nghiệm:</label>
+                            <input type="date" id="test-date">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Nguồn gốc mẫu vật liệu:</label>
+                        <input type="text" id="source" value="Đá 1x2 Đồng Nai">
+                    </div>
+                </div>
+                <div style="background:#2c3e50; color:#fff; padding:25px; border-radius:8px;">
+                    <h3 style="color: var(--accent-color); margin-bottom: 10px; border-bottom: 1px solid #fff; padding-bottom: 5px;">MỤC ĐÍCH & TRÌNH TỰ (TCVN 7572-2:2006)</h3>
+                    <p style="margin-bottom: 10px; font-size: 14px;">Xác định thành phần hạt, Dmax, Dmin của cốt liệu lớn (đá dăm) dùng cho tính toán cấp phối bê tông.</p>
+                    <ul style="margin-left: 20px; font-size: 13px; color: #a7f3d0; line-height: 1.6;">
+                        <li>1. Cân mẫu cốt liệu sấy khô (Tự động lấy ngẫu nhiên 5000g - 6600g).</li>
+                        <li>2. Rây sàng qua bộ rây tiêu chuẩn.</li>
+                        <li>3. Xác định khối lượng sót từng sàng và kiểm tra sai số.</li>
+                        <li>4. Tính toán % lượng sót tích lũy và xác định Dmax, Dmin.</li>
+                        <li>5. Trả lời câu hỏi trắc nghiệm đánh giá.</li>
+                        <li>6. Xuất Báo cáo và Vẽ biểu đồ đường biểu diễn.</li>
+                    </ul>
+                    <div style="margin-top: 15px; padding-top: 15px; border-top: 1px dashed #555;">
+                        <p style="font-size: 12px; font-style: italic;">💡 Hệ thống sẽ tự động lấy mẫu ngẫu nhiên từ 5000g - 6600g thực tế cho mỗi lần bạn khởi tạo.</p>
+                    </div>
+                </div>
+            </div>
+            <div style="text-align: right; margin-top: 20px;">
+                <!-- Sử dụng type="button" chống reload -->
+                <button type="button" class="btn btn-primary" id="btn-next-step1" disabled onclick="app.nav(2)">Tiếp theo →</button>
+            </div>
+        </div>
+
+        <!-- BƯỚC 2 -->
+        <div id="step-2" class="step-panel" style="display: none;">
+            <h2 class="step-title">Bước 2: Cân lấy khối lượng mẫu chuẩn thí nghiệm</h2>
+            <div class="layout-grid">
+                <div class="sim-box">
+                    <div class="scale-device">
+                        <div class="scale-plate" id="scale-plate-1">
+                            <div class="scale-bowl" id="bowl-1"><div class="scale-stone-fill" id="bowl-sand-fill"></div></div>
+                        </div>
+                        <div class="scale-screen" id="scale-screen-1">0.0 g</div>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btn-weigh-1" style="margin-top: 20px;" onclick="app.weighSample()">Đổ cốt liệu đá lên cân</button>
+                    <div class="alert alert-success" id="weigh-1-success" style="display:none; margin-top:15px; width: 100%;">
+                        Đã đong mẫu chuẩn. Khối lượng sấy khô mang đi TN (G<sub>0</sub>): <strong id="val-g0-display"></strong> g.
+                    </div>
+                </div>
+                <div style="background:#2c3e50; color:#fff; padding:20px; border-radius:5px;">
+                    <h3>Tiêu chuẩn định lượng</h3>
+                    <p>Theo tiêu chuẩn TCVN 7572-2:2006, với cốt liệu lớn (đá dăm) có Dmax = 20mm, khối lượng mẫu thử tối thiểu cần lấy là <strong>5000g</strong>.<br><br>Hệ thống đã chọn ngẫu nhiên một mẫu thực tế nặng <strong style="color:var(--accent-color);" id="val-g0-info">...</strong> để bạn bắt đầu thí nghiệm phân cấp hạt.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- BƯỚC 3 -->
+        <div id="step-3" class="step-panel" style="display: none;">
+            <h2 class="step-title">Bước 3: Vận hành máy lắc rây phân cấp hạt</h2>
+            <div class="layout-grid">
+                <div class="sim-box" style="padding-top: 40px;">
+                    <div id="shaker-system">
+                        <div class="shaker-top"></div>
+                        <div class="shaker-bars bar-left"></div>
+                        <div class="shaker-bars bar-right"></div>
+                        <div class="sieve-stack">
+                            <div class="sieve-level">Sàng 40 mm</div>
+                            <div class="sieve-level">Sàng 20 mm</div>
+                            <div class="sieve-level">Sàng 10 mm</div>
+                            <div class="sieve-level">Sàng 5 mm</div>
+                            <div class="sieve-level pan">Khay Đáy (< 5mm)</div>
+                        </div>
+                        <div class="shaker-base"></div>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btn-shake" style="margin-top: 30px;" onclick="app.simulateShaker()">Bật máy lắc tự động (10 phút)</button>
+                    <div id="shaker-status" style="margin-top:15px; font-weight:bold; color:#c0392b; font-size: 14px;"></div>
+                </div>
+                <div style="background:#2c3e50; color:#fff; padding:20px; border-radius:5px;">
+                    <h3>Quy trình lắc</h3>
+                    <p>Đổ toàn bộ mẫu đá vào bộ rây từ lớn đến nhỏ (40, 20, 10, 5, khay). Khóa chặt bộ rây trên máy lắc. Vận hành máy liên tục để các viên đá phân tầng hoàn toàn qua các mắt rây tiêu chuẩn.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- BƯỚC 4 -->
+        <div id="step-4" class="step-panel" style="display: none;">
+            <h2 class="step-title">Bước 4: Cân khối lượng sót trên từng sàng</h2>
+            
+            <div class="layout-grid-wide">
+                <div class="sim-box" style="justify-content: flex-start; padding-top: 20px; min-height: 250px;">
+                    <div id="sieve-on-scale" class="sieve-on-scale">Rây 40 mm</div>
+                    <div class="scale-device" style="margin-top:0;">
+                        <div class="scale-plate" id="scale-plate-2"></div>
+                        <div class="scale-screen" id="scale-screen-2">0.0 g</div>
+                    </div>
+                    <button type="button" class="btn btn-primary" id="btn-weigh-2" style="margin-top: 20px; width: 100%;" onclick="app.weighNextSieve()">CÂN RÂY ĐẦU TIÊN</button>
+                    <div id="weigh-msg" style="margin-top: 10px; font-size: 13px; color: green; font-weight: bold; display: none;">Đã ghi nhận số liệu!</div>
+                </div>
+
+                <div>
+                    <div class="alert alert-info" style="padding:10px;">
+                        💡 <strong>Chỉ dẫn:</strong> Click nút bên trái để mô phỏng cân tự động khối lượng sót riêng biệt (m<sub>i</sub>) trên từng sàng.
+                    </div>
+                    <table class="table-input" id="calc-table">
+                        <thead>
+                            <tr>
+                                <th>Đường kính lỗ sàng<br><i>(mm)</i></th>
+                                <th>Lượng sót riêng biệt<br><i>mi (g)</i></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr id="tr-m40"><td>40.0</td><td><input type="text" id="m40" value="-" readonly></td></tr>
+                            <tr id="tr-m20"><td>20.0</td><td><input type="text" id="m20" value="-" readonly></td></tr>
+                            <tr id="tr-m10"><td>10.0</td><td><input type="text" id="m10" value="-" readonly></td></tr>
+                            <tr id="tr-m5"><td>5.0</td><td><input type="text" id="m5" value="-" readonly></td></tr>
+                            <tr id="tr-m_day"><td>&lt; 5.0</td><td><input type="text" id="m_day" value="-" readonly></td></tr>
+                            <tr style="background:#f3f4f6;">
+                                <td style="font-weight:bold;">Tổng lượng sót sau rây (&Sigma;m<sub>i</sub>)</td>
+                                <td style="font-weight:bold; color:red;" id="total-val">0.0 g</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <button type="button" class="btn btn-success" id="btn-calc" style="padding:12px; font-size:14px; display:none; width:100%; margin-top:15px;" onclick="app.nav(5)">▶ CHUYỂN SANG BẢNG TÍNH TOÁN KẾT QUẢ</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- BƯỚC 5 -->
+        <div id="step-5" class="step-panel" style="display: none;">
+            <h2 class="step-title">Bước 5: Bảng Công Thức, Sai Số và Tính Toán</h2>
+            
+            <div style="background: #fff; padding: 15px; border: 1px solid #d1d5db; border-radius: 6px; margin-bottom: 20px;">
+                <h4 style="color: #1e40af; margin-bottom: 10px;">📌 CÁC CÔNG THỨC TÍNH TOÁN (TCVN 7572-2:2006)</h4>
+                <ul style="line-height: 1.8; font-size: 14px; color: #1e3a8a;">
+                    <!-- Sử dụng pure HTML Entities để hiển thị công thức, tránh lỗi MathJax -->
+                    <li><strong>1. Sai số hao hụt:</strong> &Delta;m = [(G<sub>0</sub> - &Sigma;m<sub>i</sub>) / G<sub>0</sub>] &times; 100% &le; 1%</li>
+                    <li><strong>2. Phần trăm lượng sót riêng biệt (a<sub>i</sub>):</strong> a<sub>i</sub> = (m<sub>i</sub> / &Sigma;m<sub>i</sub>) &times; 100%</li>
+                    <li><strong>3. Phần trăm lượng sót tích lũy (A<sub>i</sub>):</strong> A<sub>i</sub> = a<sub>max</sub> + ... + a<sub>i</sub> (%) <em>(Tổng cộng dồn từ trên xuống)</em></li>
+                    <li><strong>4. Phần trăm lượng lọt sàng (P<sub>i</sub>):</strong> P<sub>i</sub> = 100 - A<sub>i</sub> (%)</li>
+                </ul>
+            </div>
+
+            <div id="error-check-box" style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 15px; border-radius: 6px; margin-bottom: 20px;">
+                <h4 style="color: #1e40af; margin-bottom: 8px;">1. Kiểm tra Sai số hao hụt thí nghiệm:</h4>
+                <ul style="margin-left: 20px; font-size: 14px; color: #1e3a8a; line-height: 1.6;">
+                    <li>Khối lượng ban đầu mang đi TN (G<sub>0</sub>): <strong id="g0-check-display"></strong> g</li>
+                    <li>Tổng lượng sót thu hồi (&Sigma;m<sub>i</sub>): <strong id="sum-mi-display"></strong> g</li>
+                    <li>Sai số thí nghiệm (&Delta;m): <strong id="error-val" style="color:red;"></strong></li>
+                    <li>Kết luận: <span id="error-conclusion" style="font-weight:bold; padding: 2px 8px; border-radius: 4px;"></span></li>
+                </ul>
+            </div>
+            
+            <h4 style="color: #1e40af; margin-bottom: 8px;">2. Bảng kết quả tính toán chi tiết:</h4>
+            <table class="table-input" style="margin-bottom: 20px;">
+                <thead>
+                    <tr>
+                        <th>Đường kính<br>lỗ sàng (mm)</th>
+                        <th>Lượng sót<br>mi (g)</th>
+                        <th>ai (%)</th>
+                        <th>Mi (g)</th>
+                        <th>Lượng sót<br>tích lũy Ai (%)</th>
+                        <th>lượng lọt sàng<br>tích lũy (%)</th>
+                    </tr>
+                </thead>
+                <tbody id="full-calc-tbody">
+                    <!-- render by JS -->
+                </tbody>
+            </table>
+
+            <div class="dmax-box" id="dmax-box-display">
+                <h4>3. XÁC ĐỊNH DMAX VÀ DMIN</h4>
+                <ul>
+                    <li><strong>Dmax:</strong> Kích thước mắt sàng nhỏ nhất có lượng lọt qua &ge; 90% &rarr; Chọn sàng nhỏ nhất thỏa mãn là: <strong style="color:red; font-size: 15px;" id="txt-dmax"></strong>.</li>
+                    <li><strong>Dmin:</strong> Kích thước mắt sàng lớn nhất có lượng lọt qua &le; 10% &rarr; Chọn sàng lớn nhất thỏa mãn là: <strong style="color:red; font-size: 15px;" id="txt-dmin"></strong>.</li>
+                </ul>
+                <button type="button" class="btn btn-primary" onclick="app.nav(6)" style="margin-top: 15px;">TIẾP TỤC ĐẾN BÀI KIỂM TRA TRẮC NGHIỆM</button>
+            </div>
+        </div>
+
+        <!-- BƯỚC 6: TRẮC NGHIỆM -->
+        <div id="step-6" class="step-panel" style="display: none;">
+            <h2 class="step-title">Bước 6: Bài kiểm tra đánh giá kiến thức</h2>
+            <div class="alert alert-info">Hãy trả lời 5 câu hỏi dưới đây trước khi xuất biên bản. Tổng điểm là 10. Điểm số sẽ được ghi vào biên bản báo cáo của bạn.</div>
+            
+            <div class="quiz-group">
+                <p>Câu 1: Khối lượng mẫu thử tối thiểu cho cốt liệu đá có Dmax = 20mm là bao nhiêu?</p>
+                <label class="quiz-option"><input type="radio" name="q1" value="A"> A. 1000g</label>
+                <label class="quiz-option"><input type="radio" name="q1" value="B"> B. 5000g</label>
+                <label class="quiz-option"><input type="radio" name="q1" value="C"> C. 2000g</label>
+            </div>
+
+            <div class="quiz-group">
+                <p>Câu 2: Sai số hao hụt khối lượng cho phép khi rây sàng mẫu là bao nhiêu?</p>
+                <label class="quiz-option"><input type="radio" name="q2" value="A"> A. Không vượt quá 1%</label>
+                <label class="quiz-option"><input type="radio" name="q2" value="B"> B. Không vượt quá 5%</label>
+                <label class="quiz-option"><input type="radio" name="q2" value="C"> C. Không vượt quá 10%</label>
+            </div>
+
+            <div class="quiz-group">
+                <p>Câu 3: Kích thước hạt lớn nhất (Dmax) được xác định dựa trên tiêu chí nào?</p>
+                <label class="quiz-option"><input type="radio" name="q3" value="A"> A. Kích thước mắt sàng lớn nhất mà lượng lọt qua &le; 10%</label>
+                <label class="quiz-option"><input type="radio" name="q3" value="B"> B. Kích thước mắt sàng nhỏ nhất mà lượng lọt qua = 100%</label>
+                <label class="quiz-option"><input type="radio" name="q3" value="C"> C. Kích thước mắt sàng nhỏ nhất mà lượng lọt qua &ge; 90%</label>
+            </div>
+
+            <div class="quiz-group">
+                <p>Câu 4: Kích thước hạt nhỏ nhất (Dmin) được xác định dựa trên tiêu chí nào?</p>
+                <label class="quiz-option"><input type="radio" name="q4" value="A"> A. Kích thước mắt sàng lớn nhất mà lượng lọt qua &le; 10%</label>
+                <label class="quiz-option"><input type="radio" name="q4" value="B"> B. Kích thước mắt sàng nhỏ nhất mà lượng lọt qua &ge; 90%</label>
+                <label class="quiz-option"><input type="radio" name="q4" value="C"> C. Kích thước mắt sàng lớn nhất mà lượng lọt qua = 0%</label>
+            </div>
+
+            <div class="quiz-group">
+                <p>Câu 5: Tên tiêu chuẩn áp dụng để xác định thành phần hạt của cốt liệu lớn là gì?</p>
+                <label class="quiz-option"><input type="radio" name="q5" value="A"> A. TCVN 7570:2006</label>
+                <label class="quiz-option"><input type="radio" name="q5" value="B"> B. TCVN 7572-2:2006</label>
+                <label class="quiz-option"><input type="radio" name="q5" value="C"> C. TCVN 3105:1993</label>
+            </div>
+
+            <div style="text-align: right; margin-top: 20px;">
+                <button type="button" class="btn btn-primary" onclick="app.submitQuiz()" style="padding: 12px 25px; font-size: 15px;">NỘP BÀI VÀ XEM BÁO CÁO TCVN</button>
+            </div>
+        </div>
+
+        <!-- BƯỚC 7: BÁO CÁO -->
+        <div id="step-7" class="step-panel" style="display: none;">
+            <div class="no-print">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+                    <h2 class="step-title" style="margin-bottom:0; border:none;">Bước 7: Tổng kết và Xuất Báo Cáo TCVN</h2>
+                    <div style="display: flex; gap: 10px;">
+                        <!-- Sử dụng type="button" và trỏ thẳng tới hàm an toàn -->
+                        <button type="button" class="btn btn-warning" onclick="app.restartLab()">🔄 LÀM LẠI THÍ NGHIỆM KHÁC</button>
+                        <button type="button" class="btn btn-primary" onclick="app.printReport()" style="background: #10b981; padding: 12px 25px;">🖨️ IN BIÊN BẢN</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VÙNG HIỂN THỊ CẢ TRÊN WEB VÀ KHI IN -->
+            <div class="printable-report">
+                <div class="report-header">
+                    <img src="Logo_LHU_Vi.png" onerror="this.style.display='none'" style="position: absolute; left: 0; top: 0; height: 60px;">
+                    <h2>TRƯỜNG ĐẠI HỌC LẠC HỒNG</h2>
+                    <h3>KHOA KỸ THUẬT CÔNG TRÌNH</h3>
+                    <div class="report-title">BẢNG BÁO CÁO KẾT QUẢ THÍ NGHIỆM ĐÁ DĂM</div>
+                </div>
+
+                <h4 style="font-size: 13pt; margin-bottom: 10px; font-weight: bold;">1/. Thành phần hạt : (TCVN 7572-2 : 2006)</h4>
+                <table class="print-table">
+                    <thead>
+                        <tr>
+                            <th>Đường kính<br>lỗ sàng<br><i>(mm)</i></th>
+                            <th>Lượng<br>sót riêng biệt<br><i>mi(g)</i></th>
+                            <th>% lượng sót<br>riêng biệt<br><i>ai (%)</i></th>
+                            <th>Lượng sót<br>tích lũy<br><i>Mi(g)</i></th>
+                            <th>% lượng sót<br>tích lũy<br><i>Ai (%)</i></th>
+                            <th>lượng lọt sàng<br>tích lũy<br><i>(%)</i></th>
+                        </tr>
+                    </thead>
+                    <tbody id="print-tbody">
+                        <!-- Sẽ render bằng JS -->
+                    </tbody>
+                </table>
+
+                <div style="padding: 10px 0; margin-bottom: 10px; font-size: 12pt;">
+                    <p style="margin-bottom: 5px;">- Khối lượng mang đi TN: <strong id="p-g0"></strong> <strong>g</strong>. Tổng lượng sót: <strong id="p-sum"></strong> g. Sai số: <strong id="p-error"></strong>% (&le; 1% ĐẠT).</p>
+                    <p style="margin-bottom: 5px;">- Kích thước hạt lớn nhất (Dmax): <span id="p-dmax" style="font-weight:bold;"></span></p>
+                    <p>- Kích thước hạt nhỏ nhất (Dmin): <span id="p-dmin" style="font-weight:bold;"></span></p>
+                </div>
+
+                <h4 style="font-size: 13pt; margin-bottom: 10px; margin-top:20px; font-weight: bold;">2/. Vẽ biểu đồ đường biểu diễn thành phần hạt.</h4>
+                <p style="font-style:italic; margin-bottom: 10px;">Vẽ đường biểu diễn thành phần từ số liệu thực nghiệm. So sánh đường cấp phối hạt từ thực nghiệm với vùng quy phạm cho phép của tiêu chuẩn.</p>
+                
+                <div class="print-chart">
+                    <canvas id="gradingChart" width="800" height="400"></canvas>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <p style="font-size:13pt; font-weight:bold; margin-bottom: 5px;">Nhận xét:</p>
+                    <p style="font-size:12pt; line-height: 1.5; text-align: justify;">Thành phần cấp phối hạt của đá: Đường biểu diễn cấp phối hạt của đá tính toán được từ thực nghiệm nằm trong phạm vi cho phép nên mẫu đá này <strong>đạt tiêu chuẩn</strong> dùng làm cốt liệu cho bê tông.</p>
+                </div>
+                
+                <div class="score-box">
+                    Kết quả bài kiểm tra lý thuyết (Hệ thống chấm tự động): <br>
+                    <strong><span id="quiz-score"></span> / 10 Điểm</strong>
+                </div>
+
+                <div class="signature">
+                    <div>
+                        <p style="font-weight: bold;">PHÒNG THÍ NGHIỆM KTCT</p>
+                        <br><br><br><br>
+                        <p style="font-weight: bold; font-style:italic;">Giảng viên Hướng dẫn</p>
+                    </div>
+                    <div>
+                        <p style="font-weight: bold;">NGƯỜI THỰC HIỆN</p>
+                        <p style="font-style:italic;">Mã số mẫu: <span id="p-sample-id"></span></p>
+                        <br><br><br>
+                        <p style="font-weight: bold; font-style:italic;" id="p-sign-op"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Các kịch bản cấp phối cơ bản (phần trăm theo tổng)
+var baseScenarios = [
+    [0, 7.76, 57.99, 25.99, 8.26],
+    [0, 6.00, 60.00, 28.00, 6.00],
+    [0, 9.50, 52.00, 30.00, 8.50],
+    [0, 5.50, 62.00, 25.00, 7.50],
+    [0, 8.00, 55.00, 28.00, 9.00]
+];
+
+var app = {
+    step: 1,
+    states: { sampleWeighed: false, shaken: false, weighedCount: 0, calcDone: false },
+    sieveData: [],
+    weighingActive: false,
+    
+    res: { G0: 0, sum: 0, err: 0, a: [], A: [], M: [], P: [], dmax: "", dmin: "", score: undefined },
+
+    init: function() {
+        let today = new Date().toISOString().split('T')[0];
+        if(document.getElementById('sample-date')) document.getElementById('sample-date').value = today;
+        if(document.getElementById('test-date')) document.getElementById('test-date').value = today;
+
+        // Sinh G0 ngẫu nhiên từ 5000g đến 6600g
+        this.res.G0 = Math.floor(Math.random() * (6600 - 5000 + 1)) + 5000;
+        
+        document.getElementById('val-g0-info').innerText = this.res.G0 + " g";
+        document.getElementById('val-g0-display').innerText = this.res.G0.toFixed(1);
+        document.getElementById('g0-check-display').innerText = this.res.G0.toFixed(1);
+
+        let selectedBase = baseScenarios[Math.floor(Math.random() * baseScenarios.length)];
+        let errorPct = (Math.random() * 0.85) + 0.1; 
+        let actualSum = this.res.G0 * (1 - errorPct / 100);
+
+        let m = [];
+        let currentSum = 0;
+        for(let i=0; i<4; i++) {
+            let val = Math.round((selectedBase[i] / 100) * actualSum);
+            m.push(val);
+            currentSum += val;
+        }
+        m.push(Math.round(actualSum - currentSum));
+        
+        this.sieveData = [
+            { id: 'm40', label: 'Rây 40.0 mm', value: m[0] },
+            { id: 'm20', label: 'Rây 20.0 mm', value: m[1] },
+            { id: 'm10', label: 'Rây 10.0 mm', value: m[2] },
+            { id: 'm5', label: 'Rây 5.0 mm', value: m[3] },
+            { id: 'm_day', label: 'Khay Đáy (< 5.0)', value: m[4] }
+        ];
+    },
+
+    checkStep1: function() {
+        let op = document.getElementById('operator');
+        let code = document.getElementById('sample-code');
+        let btn = document.getElementById('btn-next-step1');
+        if (op && code && btn) {
+            if (op.value.trim() !== "" && code.value.trim() !== "") {
+                btn.disabled = false;
+            } else {
+                btn.disabled = true;
+            }
+        }
+    },
+
+    clickNav: function(targetStep) {
+        let op = document.getElementById('operator').value.trim();
+        let code = document.getElementById('sample-code').value.trim();
+        if (op === "" || code === "") {
+            alert("⚠️ Vui lòng điền thông tin và nhấn Tiếp Theo ở Bước 1, không click nhảy bước!");
+            this.nav(1);
+            return;
+        }
+        this.nav(targetStep);
+    },
+
+    nav: function(targetStep) {
+        let op = document.getElementById('operator').value.trim();
+        let code = document.getElementById('sample-code').value.trim();
+        
+        if (targetStep > 1 && (op === "" || code === "")) {
+            alert("⚠️ Vui lòng nhập đầy đủ 'Người thực hiện' và 'Mã mẫu' ở Bước 1 trước khi tiếp tục!");
+            return;
+        }
+
+        if (targetStep > 2 && !this.states.sampleWeighed) { alert("Vui lòng Cân mẫu TN ở Bước 2 trước!"); return; }
+        if (targetStep > 3 && !this.states.shaken) { alert("Vui lòng khởi động máy lắc rây ở Bước 3 trước!"); return; }
+        if (targetStep > 4 && this.states.weighedCount < 5) { alert("Vui lòng hoàn thành thao tác Cân điện tử ở Bước 4 trước!"); return; }
+        if (targetStep === 5 && !this.states.calcDone) { this.calculateResults(); }
+        if (targetStep === 7 && this.res.score === undefined) { alert("Vui lòng nộp bài kiểm tra trắc nghiệm ở Bước 6!"); return; }
+
+        document.querySelectorAll('.step-panel').forEach(p => p.style.display = 'none');
+        let nextPanel = document.getElementById('step-' + targetStep);
+        if(nextPanel) nextPanel.style.display = 'block';
+        
+        document.querySelectorAll('#stepper-nav .step').forEach((s, idx) => {
+            s.className = 'step';
+            if (idx + 1 < targetStep) s.classList.add('completed');
+            if (idx + 1 === targetStep) s.classList.add('active');
+        });
+        this.step = targetStep;
+        
+        if(targetStep === 7) {
+            // Thêm setTimeout nhẹ để đảm bảo div step-7 hiện lên trước khi vẽ Canvas
+            setTimeout(() => {
+                this.generateReport();
+            }, 100);
+        }
+    },
+
+    weighSample: function() {
+        const btn = document.getElementById('btn-weigh-1');
+        const display = document.getElementById('scale-screen-1');
+        document.getElementById('bowl-1').style.display = 'block';
+        document.getElementById('scale-plate-1').classList.add('pressed');
+        btn.disabled = true;
+        
+        let w = 0;
+        let targetG0 = this.res.G0;
+        let step = targetG0 / 40; 
+        
+        let t = setInterval(() => {
+            w += step;
+            if (w >= targetG0) {
+                w = targetG0; 
+                clearInterval(t);
+                document.getElementById('bowl-sand-fill').style.height = '100%';
+                document.getElementById('weigh-1-success').style.display = 'block';
+                btn.innerText = `Mẫu ${targetG0}g Đã Sẵn Sàng`;
+                app.states.sampleWeighed = true;
+                setTimeout(()=> app.nav(3), 1500);
+            }
+            display.innerText = w.toFixed(1) + " g";
+            document.getElementById('bowl-sand-fill').style.height = (w/targetG0)*100 + '%';
+        }, 30);
+    },
+
+    simulateShaker: function() {
+        const btn = document.getElementById('btn-shake');
+        const sts = document.getElementById('shaker-status');
+        btn.style.display = 'none';
+        document.getElementById('shaker-system').classList.add('shaking');
+        sts.innerText = "🔄 Đang rung lắc phân tách đá... (Mô phỏng 10 phút)";
+        setTimeout(() => {
+            document.getElementById('shaker-system').classList.remove('shaking');
+            sts.innerHTML = "<span style='color:green'>✅ Hoàn tất rung lắc. Các hạt đá đã phân tầng.</span>";
+            app.states.shaken = true;
+            setTimeout(()=> app.nav(4), 1500);
+        }, 2000);
+    },
+
+    weighNextSieve: function() {
+        if (this.weighingActive || this.states.weighedCount >= 5) return;
+        
+        this.weighingActive = true;
+        const sv = this.sieveData[this.states.weighedCount];
+        const btn = document.getElementById('btn-weigh-2');
+        const display = document.getElementById('scale-screen-2');
+        const visual = document.getElementById('sieve-on-scale');
+        
+        let currentTr = document.getElementById('tr-' + sv.id);
+        if(currentTr) currentTr.style.backgroundColor = '#fef08a';
+        
+        btn.disabled = true;
+        btn.innerText = "ĐANG CÂN...";
+        visual.style.display = 'block'; 
+        visual.innerText = sv.label;
+        document.getElementById('scale-plate-2').classList.add('pressed'); 
+        
+        let w = 0;
+        let step = sv.value / 20; 
+        if(step < 0.5) step = 0.5;
+
+        let self = this;
+        let t = setInterval(() => {
+            w += step;
+            if (w >= sv.value) {
+                w = sv.value; 
+                clearInterval(t);
+                
+                setTimeout(() => {
+                    let inputEl = document.getElementById(sv.id);
+                    if(inputEl) {
+                        inputEl.value = w.toFixed(0); 
+                        inputEl.style.background = "#d1fae5"; 
+                    }
+                    if(currentTr) currentTr.style.backgroundColor = 'transparent';
+                    
+                    self.states.weighedCount++;
+                    self.updateTotalSum();
+                    
+                    self.weighingActive = false;
+                    document.getElementById('scale-plate-2').classList.remove('pressed');
+                    
+                    if (self.states.weighedCount < 5) {
+                        btn.disabled = false; 
+                        btn.innerText = `CÂN TIẾP: ${self.sieveData[self.states.weighedCount].label}`;
+                    } else {
+                        btn.innerText = `✅ ĐÃ CÂN XONG`; 
+                        btn.style.background = "var(--success-color)";
+                        document.getElementById('btn-calc').style.display = 'block'; 
+                    }
+                }, 300);
+            }
+            display.innerText = w.toFixed(0) + " g";
+        }, 30);
+    },
+
+    updateTotalSum: function() {
+        let total = 0;
+        for(let i=0; i<this.states.weighedCount; i++) total += this.sieveData[i].value;
+        this.res.sum = total;
+        document.getElementById('total-val').innerText = total.toFixed(1) + " g";
+    },
+
+    calculateResults: function() {
+        let totalM = this.res.sum;
+        this.res.a = []; this.res.A = []; this.res.M = []; this.res.P = [];
+        
+        let err = Math.abs((this.res.G0 - totalM) / this.res.G0) * 100;
+        this.res.err = err;
+        document.getElementById('sum-mi-display').innerText = totalM.toFixed(1);
+        document.getElementById('error-val').innerText = err.toFixed(2) + " %";
+        let c = document.getElementById('error-conclusion');
+        if(err <= 1.0) {
+            c.innerText = "Sai số ≤ 1% => KẾT QUẢ ĐẠT YÊU CẦU"; c.style.background = "#d1fae5"; c.style.color = "#065f46";
+        } else {
+            c.innerText = "Sai số > 1% => KHÔNG ĐẠT (Cần làm lại)"; c.style.background = "#fee2e2"; c.style.color = "#b91c1c";
+        }
+
+        let sizes = ['40.0', '20.0', '10.0', '5.0', '< 5.0'];
+        let tbodyStr = ``;
+
+        let cumulativeM = 0;
+        let cumulativeA = 0;
+        for(let i=0; i<5; i++) {
+            let mi = this.sieveData[i].value;
+            let ai = (mi / totalM) * 100;
+            cumulativeM += mi;
+            cumulativeA += ai; 
+            
+            let passingP = 100.00 - cumulativeA;
+            if (passingP < 0.01) passingP = 0.00;
+
+            this.res.a.push(ai);
+            this.res.M.push(cumulativeM);
+            this.res.A.push(cumulativeA);
+            this.res.P.push(passingP);
+
+            tbodyStr += `<tr>
+                <td>${sizes[i]}</td>
+                <td>${mi}</td>
+                <td>${ai.toFixed(2)}</td>
+                <td>${cumulativeM.toFixed(2)}</td>
+                <td>${cumulativeA.toFixed(2)}</td>
+                <td>${passingP.toFixed(2)}</td>
+            </tr>`;
+        }
+        
+        tbodyStr += `<tr style="background:#f3f4f6;"><td><strong>&Sigma;</strong></td><td><strong>${totalM.toFixed(1)}</strong></td><td colspan="4"></td></tr>`;
+        document.getElementById('full-calc-tbody').innerHTML = tbodyStr;
+
+        let dmax = "-", dmin = "-";
+        for(let i=3; i>=0; i--) { 
+            if (this.res.P[i] >= 90) {
+                dmax = sizes[i] + " mm";
+                break;
+            }
+        }
+        for(let i=0; i<4; i++) { 
+            if (this.res.P[i] <= 10) {
+                dmin = sizes[i] + " mm";
+                break;
+            }
+        }
+
+        this.res.dmax = dmax;
+        this.res.dmin = dmin;
+
+        document.getElementById('txt-dmax').innerText = dmax;
+        document.getElementById('txt-dmin').innerText = dmin;
+
+        document.getElementById('dmax-box-display').style.display = 'block';
+        this.states.calcDone = true;
+    },
+
+    submitQuiz: function() {
+        let score = 0;
+        let q1 = document.querySelector('input[name="q1"]:checked');
+        let q2 = document.querySelector('input[name="q2"]:checked');
+        let q3 = document.querySelector('input[name="q3"]:checked');
+        let q4 = document.querySelector('input[name="q4"]:checked');
+        let q5 = document.querySelector('input[name="q5"]:checked');
+
+        if (!q1 || !q2 || !q3 || !q4 || !q5) {
+            alert("Bạn cần phải chọn đầy đủ đáp án cho tất cả 5 câu hỏi trước khi nộp bài!");
+            return;
+        }
+
+        if(q1.value === 'B') score += 2;
+        if(q2.value === 'A') score += 2;
+        if(q3.value === 'C') score += 2;
+        if(q4.value === 'A') score += 2;
+        if(q5.value === 'B') score += 2;
+
+        this.res.score = score;
+        this.nav(7);
+    },
+
+    generateReport: function() {
+        document.getElementById('p-sign-op').innerText = document.getElementById('operator').value;
+        document.getElementById('p-sample-id').innerText = document.getElementById('sample-code').value;
+        
+        document.getElementById('print-tbody').innerHTML = document.getElementById('full-calc-tbody').innerHTML;
+
+        document.getElementById('p-g0').innerText = this.res.G0.toFixed(1);
+        document.getElementById('p-sum').innerText = this.res.sum.toFixed(1);
+        document.getElementById('p-error').innerText = this.res.err.toFixed(2);
+        document.getElementById('p-dmax').innerText = this.res.dmax;
+        document.getElementById('p-dmin').innerText = this.res.dmin;
+        document.getElementById('quiz-score').innerText = this.res.score;
+
+        this.drawChart();
+    },
+
+    // 2 hàm gọi từ nút được tách biệt cực rõ ràng để tránh xung đột
+    printReport: function() {
+        window.print();
+    },
+
+    restartLab: function() {
+        if(confirm("Bạn có chắc chắn muốn làm lại thí nghiệm mới? Dữ liệu hiện tại sẽ bị xóa.")) {
+            window.location.href = window.location.pathname; // Reload thuần tránh cache
+        }
+    },
+
+    drawChart: function() {
+        const canvas = document.getElementById('gradingChart');
+        if(!canvas) return;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        const w = canvas.width, h = canvas.height;
+        const pL = 80, pR = 50, pT = 30, pB = 60;
+        const chartW = w - pL - pR;
+        const chartH = h - pT - pB;
+
+        ctx.strokeStyle = '#999'; ctx.lineWidth = 1;
+        ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.font = '13px Times New Roman';
+        
+        for(let i=0; i<=10; i++) {
+            let y = pT + (i/10)*chartH;
+            ctx.beginPath(); ctx.moveTo(pL, y); ctx.lineTo(pL+chartW, y); 
+            if(i===0 || i===10) {
+                ctx.strokeStyle = '#000'; ctx.stroke();
+            } else {
+                ctx.strokeStyle = '#999'; ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
+            }
+            ctx.fillText(i*10, pL - 10, y);
+        }
+
+        const labels = ['5', '10', '20', '40'];
+        const xPosPercent = [0.15, 0.35, 0.60, 1.0]; 
+        const xCoords = xPosPercent.map(p => pL + p * chartW);
+
+        ctx.beginPath(); ctx.moveTo(pL, pT); ctx.lineTo(pL, pT+chartH); ctx.strokeStyle='#000'; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(pL+chartW, pT); ctx.lineTo(pL+chartW, pT+chartH); ctx.stroke();
+
+        ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        for(let i=0; i<labels.length; i++) {
+            ctx.beginPath(); ctx.moveTo(xCoords[i], pT); ctx.lineTo(xCoords[i], pT+chartH); 
+            ctx.strokeStyle = '#000'; ctx.lineWidth=1; ctx.stroke();
+            
+            ctx.save(); ctx.translate(xCoords[i], pT+chartH+10); ctx.rotate(-Math.PI/2);
+            ctx.fillText(labels[i], -10, -5); ctx.restore();
+        }
+
+        ctx.save(); ctx.translate(30, pT + chartH/2); ctx.rotate(-Math.PI/2); 
+        ctx.font = 'bold 15px Times New Roman'; ctx.fillStyle = '#000'; ctx.fillText('Lượng tích lũy trên sàng(%)', 0, 0); ctx.restore();
+        ctx.font = 'bold 15px Times New Roman'; ctx.fillText('Đường kính lỗ sàng (mm)', pL + chartW/2, pT + chartH + 35);
+
+        function plotLine(dataVals, color, isDashed=false) {
+            ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 1.5;
+            if(isDashed) { ctx.setLineDash([10, 5]); } else { ctx.setLineDash([]); }
+            for(let i=0; i<dataVals.length; i++) {
+                let x = xCoords[i]; let y = pT + (dataVals[i]/100)*chartH; 
+                if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+            }
+            ctx.stroke(); ctx.setLineDash([]);
+        }
+
+        const dUpperLimit = [100, 70, 10, 0]; 
+        const dLowerLimit = [90, 40, 0, 0];   
+        
+        plotLine(dLowerLimit, 'red', false); 
+        plotLine(dUpperLimit, 'red', false);
+
+        const dActual = [this.res.A[3], this.res.A[2], this.res.A[1], this.res.A[0]]; 
+        plotLine(dActual, '#059669', true); 
+
+        ctx.fillStyle = '#000'; ctx.font = '12px Times New Roman';
+        dActual.forEach((v, i) => {
+            let x = xCoords[i]; let y = pT + (v/100)*chartH;
+            ctx.textAlign = 'left'; ctx.textBaseline='middle';
+            
+            let displayVal = v.toFixed(2).replace('.', ','); 
+            if(i===0) { ctx.fillText(displayVal, x + 5, y + 10); } 
+            else if(i===1) { ctx.fillText(displayVal, x + 5, y + 10); }
+            else if(i===2) { ctx.fillText(displayVal, x + 5, y + 5); }  
+            else { ctx.fillText("0,00", x + 5, y); }  
+            
+            ctx.beginPath(); ctx.moveTo(x-3,y-3); ctx.lineTo(x+3,y+3); ctx.strokeStyle='#000'; ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(x-3,y+3); ctx.lineTo(x+3,y-3); ctx.stroke();
+        });
+    }
+};
+
+app.init();
+</script>
+</body>
+</html>
